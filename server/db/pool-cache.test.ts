@@ -36,11 +36,11 @@ describe("TenantPoolCache", () => {
 
   it("recrée le pool si la connectionString change", async () => {
     const cache = new TenantPoolCache({ maxPools: 2 });
-    const a1 = cache.getOrCreate("t-a", "postgres://a1") as {
+    const a1 = cache.getOrCreate("t-a", "postgres://a1") as unknown as {
       connectionString: string;
       ended: boolean;
     };
-    const a2 = cache.getOrCreate("t-a", "postgres://a2") as {
+    const a2 = cache.getOrCreate("t-a", "postgres://a2") as unknown as {
       connectionString: string;
       ended: boolean;
     };
