@@ -62,6 +62,7 @@ const EXTERNAL = [
   { id: "GRACE", url: "https://www.outcomes-umassmed.org/grace/" },
   { id: "HCM Risk-SCD", url: "https://www.hcmrisk.org/" },
   { id: "SCORE2 / SCORE2-OP", url: "https://www.heartscore.org/" },
+  { id: "SYNTAX I", url: "https://syntaxscore.org/" },
 ] as const;
 
 const TRI: TriState[] = ["oui", "non", "inconnu"];

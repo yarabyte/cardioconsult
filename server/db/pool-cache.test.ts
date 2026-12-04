@@ -33,4 +33,20 @@ describe("TenantPoolCache", () => {
     expect(cache.size()).toBe(2);
     await cache.endAll();
   });
+
+  it("recrée le pool si la connectionString change", async () => {
+    const cache = new TenantPoolCache({ maxPools: 2 });
+    const a1 = cache.getOrCreate("t-a", "postgres://a1") as {
+      connectionString: string;
+      ended: boolean;
+    };
+    const a2 = cache.getOrCreate("t-a", "postgres://a2") as {
+      connectionString: string;
+      ended: boolean;
+    };
+    expect(a2).not.toBe(a1);
+    expect(a2.connectionString).toBe("postgres://a2");
+    expect(a1.ended).toBe(true);
+    await cache.endAll();
+  });
 });

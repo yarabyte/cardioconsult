@@ -66,7 +66,13 @@ function normalizeDraftData(raw: EncounterDraftData): EncounterDraftData {
     ecg: raw.ecg ? { ...base.ecg, ...raw.ecg } : base.ecg,
     aorta: raw.aorta ?? base.aorta,
     effort: raw.effort ? { ...base.effort, ...raw.effort } : base.effort,
-    coronaires: raw.coronaires ? { ...base.coronaires, ...raw.coronaires } : base.coronaires,
+    coronaires: raw.coronaires
+      ? {
+          ...base.coronaires,
+          ...raw.coronaires,
+          syntax: raw.coronaires.syntax ?? base.coronaires.syntax,
+        }
+      : base.coronaires,
     rythmologie: raw.rythmologie ? { ...base.rythmologie, ...raw.rythmologie } : base.rythmologie,
     imagerie: raw.imagerie ? { ...base.imagerie, ...raw.imagerie } : base.imagerie,
     labs: raw.labs ?? base.labs,
@@ -119,7 +125,16 @@ export function mergeDraftData(
     ecg: patch.ecg ? { ...base.ecg, ...patch.ecg } : base.ecg,
     aorta: patch.aorta ? { ...base.aorta, ...patch.aorta } : base.aorta,
     effort: patch.effort ? { ...base.effort, ...patch.effort } : base.effort,
-    coronaires: patch.coronaires ? { ...base.coronaires, ...patch.coronaires } : base.coronaires,
+    coronaires: patch.coronaires
+      ? {
+          ...base.coronaires,
+          ...patch.coronaires,
+          syntax:
+            patch.coronaires.syntax !== undefined
+              ? patch.coronaires.syntax
+              : base.coronaires.syntax,
+        }
+      : base.coronaires,
     rythmologie: patch.rythmologie
       ? { ...base.rythmologie, ...patch.rythmologie }
       : base.rythmologie,

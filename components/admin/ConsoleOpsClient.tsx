@@ -83,7 +83,7 @@ export function ConsoleOpsClient({
         tenantId: selected.id,
         action,
         justification,
-        flag: extra?.flag as "clinical.scores" | undefined,
+        flag: extra?.flag as "clinical.scores" | "clinical.syntax" | undefined,
         flagEnabled: extra?.flagEnabled,
       });
       if (!r.ok) {
@@ -266,6 +266,15 @@ export function ConsoleOpsClient({
               onClick={() => run("flag", { flag: "clinical.scores", flagEnabled: true })}
             >
               Activer scores
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={pending}
+              onClick={() => run("flag", { flag: "clinical.syntax", flagEnabled: true })}
+            >
+              Activer SYNTAX
             </Button>
             <Button
               type="button"

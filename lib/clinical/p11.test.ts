@@ -10,6 +10,7 @@ import { computeImc } from "./imc";
 import { computeBsa } from "./bsa";
 import { computeHasbled } from "./hasbled";
 import { computeRcri } from "./rcri";
+import { createDemoTriTrunkInput, computeSyntaxI, syntaxIToScoreResult } from "./syntax-i";
 
 const FORBIDDEN = /\b(indication\s+chirurgicale|diagnostic\s+confirmé|traitement\s+recommandé)\b/i;
 
@@ -39,6 +40,7 @@ describe("P11 — libellés non décisionnels", () => {
       }),
       computeEphtProbability({ trVmaxMs: 3.5, otherSignsOfPh: "oui" }),
       externalScoreStub("EuroSCORE II", "https://example.org"),
+      syntaxIToScoreResult(computeSyntaxI(createDemoTriTrunkInput())),
     ];
     for (const s of samples) {
       const text = collectTexts(

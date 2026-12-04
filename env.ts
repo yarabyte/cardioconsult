@@ -73,11 +73,29 @@ const serverSchema = z.object({
   CONSOLE_IP_ALLOWLIST: z.string().optional(),
   /** MFA console : passkey / clé matérielle obligatoire hors démo. */
   CONSOLE_REQUIRE_PASSKEY: boolish.default(true),
+
+  /**
+   * Carte Vitale — mode serveur (ADR-058).
+   * `not_available` (défaut) | `web_vitale` (GIE, SDK à livrer) | `local_agent` (lecture navigateur→localhost).
+   * Jamais de simulation de succès.
+   */
+  SESAM_VITALE_MODE: z
+    .enum(["not_available", "web_vitale", "local_agent"])
+    .default("not_available"),
 });
 
 const clientSchema = z.object({
   NEXT_PUBLIC_ROOT_DOMAIN: z.string().min(1).default("cardiosoins.com"),
   NEXT_PUBLIC_APP_ENV: z.enum(["development", "test", "production"]).default("development"),
+  /** Miroir public du mode Vitale pour l’UI (lecture agent locale côté navigateur). */
+  NEXT_PUBLIC_SESAM_VITALE_MODE: z
+    .enum(["not_available", "web_vitale", "local_agent"])
+    .default("not_available"),
+  /**
+   * Base URL de l’agent local (loopback uniquement), ex. http://127.0.0.1:8585
+   * Utilisé seulement si mode = local_agent.
+   */
+  NEXT_PUBLIC_VITALE_AGENT_URL: z.string().url().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;
@@ -118,6 +136,7 @@ const SERVER_KEYS = [
   "BILLING_GRACE_DAYS",
   "CONSOLE_IP_ALLOWLIST",
   "CONSOLE_REQUIRE_PASSKEY",
+  "SESAM_VITALE_MODE",
 ] as const;
 
 function pick(keys: readonly string[]): Record<string, string | undefined> {
@@ -143,6 +162,8 @@ function parseEnv() {
   const client = clientSchema.safeParse({
     NEXT_PUBLIC_ROOT_DOMAIN: process.env.NEXT_PUBLIC_ROOT_DOMAIN || undefined,
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV || undefined,
+    NEXT_PUBLIC_SESAM_VITALE_MODE: process.env.NEXT_PUBLIC_SESAM_VITALE_MODE || undefined,
+    NEXT_PUBLIC_VITALE_AGENT_URL: process.env.NEXT_PUBLIC_VITALE_AGENT_URL || undefined,
   });
   if (!client.success) {
     console.error(

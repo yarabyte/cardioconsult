@@ -201,13 +201,19 @@ Journal ADR court. Les décisions Phase 1–6 (socle démo) sont conservées en 
 ### ADR-032 — Feature flags cliniques off en prod
 
 - **Statut** : retenu
-- **Décision** : `clinical.scores|alerts|aorta` désactivés hors démo ; activation SUPERADMIN seulement.
-- **Conséquences** : UI scores/alertes gateée ; seuils aorte versionnés (édition audité à durcir P17).
+- **Décision** : `clinical.scores|alerts|aorta|examOrders|syntax` désactivés hors démo ; activation SUPERADMIN seulement.
+- **Conséquences** : UI scores/alertes/SYNTAX gateée ; seuils aorte versionnés (édition audité à durcir P17).
 
 ### ADR-033 — Libellés non décisionnels + saisie externe
 
 - **Statut** : retenu
 - **Décision** : tests interdisent « indication / diagnostic confirmé / traitement recommandé » ; EuroSCORE/STS/GRACE/HCM/SCORE2 = `saisi_externe`.
+
+### ADR-057 — SYNTAX I indépendant (V20.4) derrière `clinical.syntax`
+
+- **Statut** : retenu
+- **Décision** : moteur pédagogique dans `lib/clinical/syntax-i.ts` (version `0.1-independent`), UI rubrique coronaires, brouillon `coronaires.syntax`. Transfert vers Scores uniquement en `saisi_externe` après concordance avec le calculateur officiel et confirmation médecin. Flag `clinical.syntax` off hors démo.
+- **Conséquences** : non certifié / non équivalent à syntaxscore.org ; validation clinique et éventuelle qualification MDR restant ouvertes (`docs/regles/syntax-i.md`). Pas d’indication PCI/pontage automatisée.
 
 ## ADR — P10 (examens / fichiers)
 
@@ -260,10 +266,22 @@ Journal ADR court. Les décisions Phase 1–6 (socle démo) sont conservées en 
 
 ### ADR-038 — SesamVitaleAdapter NotAvailable (lecture Carte Vitale)
 
-- **Statut** : retenu
+- **Statut** : retenu (complété par ADR-058)
 - **Contexte** : CDC §4.12 / T-18 ; aucun connecteur GIE SESAM-Vitale homologué.
-- **Décision** : interface `SesamVitaleAdapter.readCard()` + implémentation `NotAvailable` uniquement ; UI via `CarteVitalePanel` (création patient, rubrique identité consultation, accueil IDE). Action `readCarteVitaleAction` gated par `patient.read` (tentative de lecture sans écriture). Interdiction d’émuler une lecture, un NIR ou une FSE.
+- **Décision** : interface `SesamVitaleAdapter.readCard()` + implémentation `NotAvailable` par défaut ; UI via `CarteVitalePanel` (création patient, rubrique identité consultation, accueil IDE). Action `readCarteVitaleAction` gated par `patient.read` (tentative de lecture sans écriture). Interdiction d’émuler une lecture, un NIR ou une FSE.
 - **Conséquences** : saisie manuelle obligatoire ; branchement futur via partenaire habilité uniquement (pas de flag qui simule un succès). Un préremplissage réel exigera une action d’écriture séparée (`patient.write`).
+
+### ADR-058 — Cible Web Vitale + agent local (lecture identité)
+
+- **Statut** : retenu
+- **Contexte** : besoin d’intégrer un lecteur Carte Vitale dans un SaaS Next.js ; le serveur HDS ne voit pas l’USB du cabinet.
+- **Décision** :
+  - Cible primaire : **Web Vitale (GIE)** après autorisation / SDK.
+  - Plan B : **API Lecture Vitale (CNDA)** via **agent local loopback** (`NEXT_PUBLIC_VITALE_AGENT_URL` = `127.0.0.1` / `localhost` uniquement).
+  - Modes env : `SESAM_VITALE_MODE` / `NEXT_PUBLIC_SESAM_VITALE_MODE` = `not_available` | `web_vitale` | `local_agent`.
+  - Préremplissage UI uniquement après lecture réussie + confirmation humaine ; audit `vitale.identity_proposed.*` sans PII nominative ; refus si NIR/INS dans la réponse agent.
+  - FSE / télétransmission : hors scope (logiciel agréé SESAM-Vitale distinct).
+- **Conséquences** : `web_vitale` reste « pending » jusqu’au SDK GIE ; `local_agent` opératoire seulement avec agent installé sur le poste. Guide : `docs/exploitation/carte-vitale-integration.md`.
 
 ### ADR-025 — N° dossier `CC-######` auto-incrémenté par tenant
 

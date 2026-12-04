@@ -26,19 +26,23 @@ export default async function PatientDossierPage({ params }: Props) {
   const patient = await getPatientForTenant(ctx.tenant.id, patientId);
   if (!patient) notFound();
 
-  await enqueueAuditRead(
-    ctx.tenant.id,
-    {
-      action: "patient.open",
-      entityType: "patient",
-      entityId: patient.id,
-      actorId: ctx.user.id,
-      actorRole: ctx.role,
-      outcome: "success",
-    },
-    ctx.db,
-  );
-  await flushAuditOutbox(ctx.tenant.id, ctx.db);
+  try {
+    await enqueueAuditRead(
+      ctx.tenant.id,
+      {
+        action: "patient.open",
+        entityType: "patient",
+        entityId: patient.id,
+        actorId: ctx.user.id,
+        actorRole: ctx.role,
+        outcome: "success",
+      },
+      ctx.db,
+    );
+    await flushAuditOutbox(ctx.tenant.id, ctx.db);
+  } catch {
+    // L’audit ne doit pas bloquer l’affichage du dossier.
+  }
   // Réaffiche le dossier dans le sidebar s’il avait été retiré.
   try {
     await undismissSidebarDossier(ctx.tenant.id, ctx.user.id, patient.id);

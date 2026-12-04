@@ -35,8 +35,12 @@
 
 ## Interopérabilité & facturation
 
-- [x] SESAM-Vitale : module cadre `SesamVitaleAdapter` = NotAvailable (ADR-038, T-18) — **pas** d’intégration opérationnelle.
-- [ ] SESAM-Vitale : partenaire / industriel habilité GIE, lecteurs, calendrier d’agrément ou d’homologation ?
+- [x] SESAM-Vitale : module cadre `SesamVitaleAdapter` + modes `not_available` / `web_vitale` / `local_agent` (ADR-038, ADR-058, T-18) — **pas** de simulation de lecture.
+- [x] Cible éditeur retenue : **Web Vitale (GIE)** pour la lecture d’identité web ; plan B **API Lecture Vitale (CNDA) + agent local**. Guide : `docs/exploitation/carte-vitale-integration.md`.
+- [ ] SESAM-Vitale : **autorisation GIE Web Vitale** obtenue + SDK livré / intégré ?
+- [ ] CNDA : protocole API Lecture Vitale signé + cartes de test + cahier de recette exécuté (si plan B) ?
+- [ ] Lecteurs PC/SC retenus pour les cabinets pilotes (modèle, parc, support) ?
+- [ ] FSE / télétransmission : partenaire **logiciel agréé** SESAM-Vitale (OEM) — hors lecture identité ?
 - [ ] MSSanté, Pro Santé Connect : priorisation et homologations ?
 - [ ] Base médicamenteuse certifiée pour interactions : choix et licence ?
 

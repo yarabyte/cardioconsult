@@ -12,6 +12,7 @@ interface CacheEntry {
   pool: pg.Pool;
   lastUsed: number;
   tenantId: string;
+  connectionString: string;
 }
 
 /**
@@ -35,10 +36,14 @@ export class TenantPoolCache {
       if (existing.tenantId !== tenantId) {
         throw new Error("Violation d'isolation : pool associé au mauvais tenant.");
       }
-      existing.lastUsed = Date.now();
+      if (existing.connectionString === connectionString) {
+        existing.lastUsed = Date.now();
+        this.entries.delete(tenantId);
+        this.entries.set(tenantId, existing);
+        return existing.pool;
+      }
       this.entries.delete(tenantId);
-      this.entries.set(tenantId, existing);
-      return existing.pool;
+      void existing.pool.end();
     }
 
     while (this.entries.size >= this.maxPools) {
@@ -55,7 +60,12 @@ export class TenantPoolCache {
       idleTimeoutMillis: this.idleTimeoutMillis,
       allowExitOnIdle: true,
     });
-    this.entries.set(tenantId, { pool, lastUsed: Date.now(), tenantId });
+    this.entries.set(tenantId, {
+      pool,
+      lastUsed: Date.now(),
+      tenantId,
+      connectionString,
+    });
     return pool;
   }
 

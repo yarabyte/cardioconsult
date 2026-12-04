@@ -53,6 +53,8 @@ export function Logo({
       width={w}
       height={h}
       priority={priority}
+      // SVG locaux : pas d’optimisation Next (sinon 400 / dangerouslyAllowSVG).
+      unoptimized
       className={cn("block max-w-full object-contain object-left", className)}
       style={{ width: w, height: h }}
     />

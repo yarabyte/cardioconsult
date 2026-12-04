@@ -1,11 +1,12 @@
 /**
  * Contrat SESAM-Vitale / lecture Carte Vitale.
- * Aucune implémentation homologuée branchée : seul NotAvailable remplit ce contrat.
+ * Cible : Web Vitale (GIE) ou agent local encapsulant l’API Lecture Vitale (CNDA).
+ * Interdiction d’émuler une lecture, un NIR ou une FSE (ADR-038 / ADR-058).
  */
 
 export type VitaleSex = "F" | "H" | "Autre" | "NonRenseigne";
 
-/** Identité assurée telle qu’exposée par un futur connecteur homologué. */
+/** Identité assurée telle qu’exposée par un connecteur homologué / agent local. */
 export type VitaleIdentity = {
   lastName: string;
   firstName: string;
@@ -26,5 +27,7 @@ export type VitaleReadResult =
 
 export interface SesamVitaleAdapter {
   readonly id: string;
+  /** Mode configuré (observabilité). */
+  readonly mode: "not_available" | "web_vitale" | "local_agent";
   readCard(): Promise<VitaleReadResult>;
 }

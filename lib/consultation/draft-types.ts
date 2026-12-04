@@ -2,6 +2,7 @@ import { emptyEcg, type EcgDraft } from "@/lib/exams/ecg";
 import { type LabPanel } from "@/lib/exams/lab";
 import { emptyAortaDraft, type AortaDraft } from "@/lib/exams/aorta-measure";
 import { emptyExamOrdersDraft, type ExamOrdersDraft } from "@/lib/exam-orders/types";
+import type { SyntaxIInput } from "@/lib/clinical/syntax-i";
 
 export type TriState = "yes" | "no" | "unknown";
 
@@ -70,6 +71,8 @@ export type CoronairesDraft = {
   modality: string | null;
   findings: string | null;
   cadRads: string | null;
+  /** Module SYNTAX I indépendant (V20.4) — derrière `clinical.syntax`. */
+  syntax: SyntaxIInput | null;
 };
 
 export type RythmologieDraft = {
@@ -183,7 +186,7 @@ export function emptyDraftData(): EncounterDraftData {
     echo: emptyEcho(),
     aorta: emptyAortaDraft(),
     effort: { protocol: null, maxFc: null, symptoms: null, conclusion: null },
-    coronaires: { modality: null, findings: null, cadRads: null },
+    coronaires: { modality: null, findings: null, cadRads: null, syntax: null },
     rythmologie: { arrhythmia: null, device: null, holterSummary: null },
     imagerie: { modality: null, datedAt: null, conclusion: null },
     synthesis: null,

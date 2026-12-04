@@ -50,6 +50,7 @@ import type { LabPanel } from "@/lib/exams/lab";
 import type { Patient } from "@/types/domain";
 import { uuidv7 } from "uuidv7";
 import { ExamOrdersWorkspace } from "@/components/clinical/ExamOrdersWorkspace";
+import { SyntaxIPanel } from "@/components/clinical/SyntaxIPanel";
 import { emptyExamOrdersDraft } from "@/lib/exam-orders";
 
 export function ConsultationWorkspace({
@@ -63,6 +64,7 @@ export function ConsultationWorkspace({
   initialDone,
   initialTotal,
   examOrdersEnabled = false,
+  syntaxEnabled = false,
 }: {
   consultationId: string;
   rubrique: string;
@@ -75,6 +77,8 @@ export function ConsultationWorkspace({
   initialTotal: number;
   /** Feature flag `clinical.examOrders`. */
   examOrdersEnabled?: boolean;
+  /** Feature flag `clinical.syntax`. */
+  syntaxEnabled?: boolean;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState(initialDraft);
@@ -310,6 +314,7 @@ export function ConsultationWorkspace({
             pending={pending || closed}
             readOnly={closed}
             examOrdersEnabled={examOrdersEnabled}
+            syntaxEnabled={syntaxEnabled}
             onPatch={applyLocalPatch}
             onApplyTemplate={(templateId) => {
               if (closed) {
@@ -452,6 +457,7 @@ function RubricForm({
   pending,
   readOnly = false,
   examOrdersEnabled = false,
+  syntaxEnabled = false,
   onPatch,
   onApplyTemplate,
   onClose,
@@ -465,6 +471,7 @@ function RubricForm({
   pending: boolean;
   readOnly?: boolean;
   examOrdersEnabled?: boolean;
+  syntaxEnabled?: boolean;
   onPatch: (p: Record<string, unknown>) => void;
   onApplyTemplate: (id: string) => void;
   onClose: () => void;
@@ -1117,6 +1124,26 @@ function RubricForm({
                 placeholder=""
               />
             </div>
+            {syntaxEnabled ? (
+              <SyntaxIPanel
+                encounterId={consultationId}
+                value={d.coronaires.syntax}
+                readOnly={readOnly}
+                onChange={(syntax) =>
+                  onPatch({
+                    coronaires: { ...d.coronaires, syntax },
+                  })
+                }
+              />
+            ) : (
+              <Alert>
+                <AlertTitle>Module SYNTAX désactivé</AlertTitle>
+                <AlertDescription>
+                  Le calculateur SYNTAX I indépendant est derrière le feature flag{" "}
+                  <code>clinical.syntax</code> (désactivé hors démo).
+                </AlertDescription>
+              </Alert>
+            )}
           </>
         ) : (
           <>

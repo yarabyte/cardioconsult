@@ -60,6 +60,7 @@ export type ClinicalScoreKind =
   | "grace"
   | "euroscore_ii"
   | "sts"
+  | "syntax_i"
   | "autres";
 
 export type AlertLevel = "alerte_mesure" | "discussion_specialisee" | "potentiellement_urgent";

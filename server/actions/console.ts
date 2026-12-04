@@ -59,7 +59,13 @@ export async function consoleTenantAction(raw: unknown) {
         ]),
         justification: z.string().min(10).max(2000),
         flag: z
-          .enum(["clinical.scores", "clinical.alerts", "clinical.aorta", "clinical.examOrders"])
+          .enum([
+            "clinical.scores",
+            "clinical.alerts",
+            "clinical.aorta",
+            "clinical.examOrders",
+            "clinical.syntax",
+          ])
           .optional(),
         flagEnabled: z.boolean().optional(),
       })

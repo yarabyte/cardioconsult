@@ -61,22 +61,17 @@ async function setStep(tenantId: string, step: string, error?: string) {
 }
 
 async function applyTenantMigrations(dbName: string) {
-  const files = [
-    "0000_init.sql",
-    "0001_audit_outbox.sql",
-    "0002_patients.sql",
-    "0003_agenda.sql",
-    "0004_examens_fichiers.sql",
-  ];
+  const migrations = [
+    { file: "0000_init.sql", tag: "0000_init" },
+    { file: "0001_audit_outbox.sql", tag: "0001_audit_outbox" },
+    { file: "0002_patients.sql", tag: "0002_patients" },
+    { file: "0003_agenda.sql", tag: "0003_agenda" },
+    { file: "0004_examens_fichiers.sql", tag: "0004_examens_fichiers" },
+  ] as const;
   const { default: pg } = await import("pg");
   const tenantAdminUrl = env.DATABASE_ADMIN_URL.replace(/\/[^/]+$/, `/${dbName}`);
   const pool = new pg.Pool({ connectionString: tenantAdminUrl, max: 1 });
   try {
-    for (const file of files) {
-      const sqlPath = path.join(process.cwd(), "db/tenant/migrations", file);
-      const sql = await readFile(sqlPath, "utf8");
-      await pool.query(sql);
-    }
     await pool.query(`
       CREATE TABLE IF NOT EXISTS "__drizzle_migrations" (
         id SERIAL PRIMARY KEY,
@@ -84,17 +79,19 @@ async function applyTenantMigrations(dbName: string) {
         created_at bigint
       );
     `);
-    for (const tag of [
-      "0000_init",
-      "0001_audit_outbox",
-      "0002_patients",
-      "0003_agenda",
-      "0004_examens_fichiers",
-    ]) {
-      await pool.query(
-        `INSERT INTO "__drizzle_migrations" (hash, created_at) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-        [tag, Date.now()],
-      );
+    // hash n'a pas forcément d'UNIQUE en vieux schémas — dédupliquer via SELECT
+    const applied = await pool.query<{ hash: string }>(`SELECT hash FROM "__drizzle_migrations"`);
+    const done = new Set(applied.rows.map((r) => r.hash));
+    for (const { file, tag } of migrations) {
+      if (done.has(tag)) continue;
+      const sqlPath = path.join(process.cwd(), "db/tenant/migrations", file);
+      const sql = await readFile(sqlPath, "utf8");
+      await pool.query(sql);
+      await pool.query(`INSERT INTO "__drizzle_migrations" (hash, created_at) VALUES ($1, $2)`, [
+        tag,
+        Date.now(),
+      ]);
+      done.add(tag);
     }
   } finally {
     await pool.end();
@@ -110,8 +107,19 @@ export async function provisionTenant(payload: TenantProvisionPayload): Promise<
   const control = getControlDb();
   const [tenant] = await control.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1);
   if (!tenant) throw new Error(`Tenant ${tenantId} introuvable`);
-  if (tenant.status === "active" && tenant.dbName) {
-    logger.info({ tenantId, event: "tenant.provision.skip" }, "Tenant déjà actif");
+  // `trial` (et autres états post-provision) : ne pas rejouer — sinon ALTER ROLE
+  // d'un nouveau mot de passe + migrations non idempotentes (race app/worker).
+  const alreadyProvisioned =
+    Boolean(tenant.dbName) &&
+    (tenant.status === "active" ||
+      tenant.status === "trial" ||
+      tenant.status === "suspended" ||
+      tenant.status === "past_due");
+  if (alreadyProvisioned) {
+    logger.info(
+      { tenantId, status: tenant.status, event: "tenant.provision.skip" },
+      "Tenant déjà provisionné",
+    );
     return;
   }
 

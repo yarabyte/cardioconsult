@@ -6,3 +6,6 @@
 - Données 100 % fictives.
 - `assets/` : logos SVG et favicons.
 - `PROMPT_CURSOR.md` : prompt de conversion vers Next.js + Tailwind + shadcn/ui. Copier ce dossier sous `templates-html/` à la racine du nouveau dépôt avant de lancer Cursor.
+- Prototypes client (référence uniquement, hors runtime app) :
+  - `v15/` — prescription d’examens complémentaires
+  - `v20.4/` — SYNTAX I interactif (démonstration non certifiée)

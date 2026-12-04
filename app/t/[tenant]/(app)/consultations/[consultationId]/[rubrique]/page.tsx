@@ -37,10 +37,11 @@ export default async function ConsultationRubricPage({ params }: Props) {
     await setEncounterRubric(ctx.tenant.id, consultationId, rubrique, ctx.user.id);
   }
 
-  const [rx, scores, examOrdersEnabled] = await Promise.all([
+  const [rx, scores, examOrdersEnabled, syntaxEnabled] = await Promise.all([
     findPrescriptionForEncounter(ctx.tenant.id, consultationId),
     listClinicalScoresForEncounter(ctx.tenant.id, consultationId),
     isClinicalFlagEnabled(ctx.tenant.id, "clinical.examOrders"),
+    isClinicalFlagEnabled(ctx.tenant.id, "clinical.syntax"),
   ]);
   const { done, total, states } = completenessFromDraft(draft, rubrique, {
     hasOrdonnanceContent: ordonnanceStateFromRx(rx) === "fait",
@@ -59,6 +60,7 @@ export default async function ConsultationRubricPage({ params }: Props) {
       initialDone={done}
       initialTotal={total}
       examOrdersEnabled={examOrdersEnabled}
+      syntaxEnabled={syntaxEnabled}
     />
   );
 }

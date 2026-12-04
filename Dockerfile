@@ -42,6 +42,8 @@ RUN addgroup -S cc && adduser -S cc -G cc \
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+# Cache image Next writable par l’utilisateur non-root (sinon EACCES → pages cassées).
+RUN mkdir -p /app/.next/cache && chown -R cc:cc /app/.next /app/public
 USER cc
 EXPOSE 3000
 # Next standalone lit process.env.HOSTNAME pour le bind ; Docker le fixe à l’id

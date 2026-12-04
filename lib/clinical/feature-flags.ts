@@ -5,6 +5,7 @@ export const CLINICAL_FEATURE_FLAGS = [
   "clinical.alerts",
   "clinical.aorta",
   "clinical.examOrders",
+  "clinical.syntax",
 ] as const;
 
 export type ClinicalFeatureFlag = (typeof CLINICAL_FEATURE_FLAGS)[number];
@@ -18,5 +19,6 @@ export function defaultClinicalFlags(demo: boolean): FeatureFlagState {
     "clinical.alerts": demo,
     "clinical.aorta": demo,
     "clinical.examOrders": demo,
+    "clinical.syntax": demo,
   };
 }

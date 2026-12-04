@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Carte Vitale — architecture de lecture (ADR-058)
+
+- Modes `not_available` | `web_vitale` | `local_agent` (`SESAM_VITALE_MODE` / `NEXT_PUBLIC_*`).
+- Lecture agent local côté navigateur (loopback uniquement) ; parsing identité sans NIR ; préremplissage confirmé sur création patient.
+- Cible documentée : Web Vitale GIE + guide `docs/exploitation/carte-vitale-integration.md`. Aucune FSE simulée.
+
+### V20.4 — SYNTAX I interactif
+
+- Moteur indépendant `lib/clinical/syntax-i.ts` + tests (scénarios pack V20.4) ; fiche `docs/regles/syntax-i.md`.
+- UI rubrique coronaires (`SyntaxIPanel`) derrière feature flag `clinical.syntax` (off hors démo) ; brouillon `coronaires.syntax`.
+- Transfert Scores en `saisi_externe` seulement après concordance calculateur officiel + relecteur (ADR-057).
+- Référence HTML archivée dans `templates-html/v20.4/`.
+
 ### Technique
 
 - Suppression totale des mocks applicatifs — Postgres + Better Auth only.

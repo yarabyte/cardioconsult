@@ -23,6 +23,10 @@ export function PatientCreateForm() {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [sex, setSex] = useState<"F" | "H" | "Autre" | "NonRenseigne">("NonRenseigne");
+  const [lastName, setLastName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [birthName, setBirthName] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [duplicates, setDuplicates] = useState<
     Array<{ id: string; dossierNumber: string; label: string }>
   >([]);
@@ -32,10 +36,10 @@ export function PatientCreateForm() {
   function submit(form: HTMLFormElement) {
     const fd = new FormData(form);
     const payload = {
-      firstName: String(fd.get("firstName") ?? ""),
-      lastName: String(fd.get("lastName") ?? ""),
-      birthName: String(fd.get("birthName") ?? "") || null,
-      birthDate: String(fd.get("birthDate") ?? ""),
+      firstName: firstName || String(fd.get("firstName") ?? ""),
+      lastName: lastName || String(fd.get("lastName") ?? ""),
+      birthName: birthName || String(fd.get("birthName") ?? "") || null,
+      birthDate: birthDate || String(fd.get("birthDate") ?? ""),
       sex,
       email: String(fd.get("email") ?? "") || null,
       phone: String(fd.get("phone") ?? "") || null,
@@ -93,7 +97,15 @@ export function PatientCreateForm() {
           </p>
         </div>
 
-        <CarteVitalePanel />
+        <CarteVitalePanel
+          onIdentityProposed={(identity) => {
+            setLastName(identity.lastName);
+            setFirstName(identity.firstName);
+            setBirthName(identity.birthName ?? "");
+            setBirthDate(identity.birthDate);
+            setSex(identity.sex);
+          }}
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -106,13 +118,22 @@ export function PatientCreateForm() {
               required
               autoComplete="family-name"
               className="h-11"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="birthName" className="block gap-0">
               Nom de naissance
             </Label>
-            <Input id="birthName" name="birthName" autoComplete="off" className="h-11" />
+            <Input
+              id="birthName"
+              name="birthName"
+              autoComplete="off"
+              className="h-11"
+              value={birthName}
+              onChange={(e) => setBirthName(e.target.value)}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="firstName" className="block gap-0">
@@ -124,13 +145,23 @@ export function PatientCreateForm() {
               required
               autoComplete="given-name"
               className="h-11"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="birthDate" className="block gap-0">
               Date de naissance
             </Label>
-            <Input id="birthDate" name="birthDate" type="date" required className="h-11" />
+            <Input
+              id="birthDate"
+              name="birthDate"
+              type="date"
+              required
+              className="h-11"
+              value={birthDate}
+              onChange={(e) => setBirthDate(e.target.value)}
+            />
           </div>
           <div className="space-y-1.5 sm:col-span-2 sm:max-w-xs">
             <Label className="block gap-0">Sexe</Label>

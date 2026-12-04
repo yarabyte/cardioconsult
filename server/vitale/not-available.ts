@@ -5,6 +5,7 @@ import type { SesamVitaleAdapter, VitaleReadResult } from "./types";
  */
 export class NotAvailableSesamVitaleAdapter implements SesamVitaleAdapter {
   readonly id = "NotAvailable";
+  readonly mode = "not_available" as const;
 
   async readCard(): Promise<VitaleReadResult> {
     return {
@@ -13,8 +14,4 @@ export class NotAvailableSesamVitaleAdapter implements SesamVitaleAdapter {
         "Carte Vitale / télétransmission non disponible — aucun connecteur homologué n’est branché. Saisie manuelle obligatoire.",
     };
   }
-}
-
-export function getSesamVitaleAdapter(): SesamVitaleAdapter {
-  return new NotAvailableSesamVitaleAdapter();
 }
