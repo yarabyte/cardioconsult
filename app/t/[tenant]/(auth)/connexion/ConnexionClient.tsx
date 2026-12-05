@@ -3,11 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
+import QRCode from "qrcode";
 import { CreditCard, Shield } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROOT_DOMAIN } from "@/lib/tenant-host";
 import { authClient } from "@/lib/auth-client";
+import { revealTotpQrAction } from "@/server/actions/mfa-qr";
 
 const loginSchema = z.object({
   email: z.string().email("Adresse e-mail invalide."),
@@ -62,6 +64,10 @@ export function ConnexionClient() {
   const [pending, setPending] = useState(false);
   const [needsVerification, setNeedsVerification] = useState(false);
   const [resending, setResending] = useState(false);
+  const [showRescan, setShowRescan] = useState(false);
+  const [rescanPassword, setRescanPassword] = useState("");
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [useBackupCode, setUseBackupCode] = useState(false);
   const justVerified = search.get("verified") === "1";
 
   const loginForm = useForm<LoginForm>({
@@ -131,18 +137,38 @@ export function ConnexionClient() {
     }
   });
 
-  const onMfa = mfaForm.handleSubmit(async (values) => {
+  const submitMfa = async () => {
     setFormError(null);
     setPending(true);
     try {
-      const code = values.code.replace(/\s/g, "");
-      const { error } = await authClient.twoFactor.verifyTotp({
-        code,
-        trustDevice: values.trustDevice,
-      });
-      if (error) {
-        setFormError(AUTH_ERROR);
-        return;
+      const code = mfaForm.getValues("code").replace(/\s/g, "");
+      const trustDevice = mfaForm.getValues("trustDevice");
+      if (useBackupCode) {
+        if (code.length < 8) {
+          setFormError("Saisissez un code de secours valide.");
+          return;
+        }
+        const { error } = await authClient.twoFactor.verifyBackupCode({
+          code,
+          trustDevice,
+        });
+        if (error) {
+          setFormError(AUTH_ERROR);
+          return;
+        }
+      } else {
+        if (!/^\d{6}$/.test(code)) {
+          setFormError("Saisissez les 6 chiffres du code.");
+          return;
+        }
+        const { error } = await authClient.twoFactor.verifyTotp({
+          code,
+          trustDevice,
+        });
+        if (error) {
+          setFormError(AUTH_ERROR);
+          return;
+        }
       }
       router.push("/tableau-de-bord");
     } catch {
@@ -150,9 +176,42 @@ export function ConnexionClient() {
     } finally {
       setPending(false);
     }
-  });
+  };
+
+  const onMfa = (e: FormEvent) => {
+    e.preventDefault();
+    void submitMfa();
+  };
+
+  const onRevealQr = async () => {
+    setFormError(null);
+    setPending(true);
+    setQrDataUrl(null);
+    try {
+      const email = loginForm.getValues("email");
+      const r = await revealTotpQrAction({ email, password: rescanPassword });
+      if (!r.ok) {
+        setFormError(r.error);
+        return;
+      }
+      const dataUrl = await QRCode.toDataURL(r.totpURI, {
+        width: 220,
+        margin: 1,
+        errorCorrectionLevel: "M",
+      });
+      setQrDataUrl(dataUrl);
+      toast.success("QR code prêt à être rescanné dans votre application.");
+    } catch {
+      setFormError(AUTH_ERROR);
+    } finally {
+      setPending(false);
+    }
+  };
 
   const formatMfaInput = (raw: string) => {
+    if (useBackupCode) {
+      return raw.replace(/\s/g, "").slice(0, 24);
+    }
     const digits = raw.replace(/\D/g, "").slice(0, 6);
     const parts = [digits.slice(0, 3), digits.slice(3, 6)].filter(Boolean);
     return parts.join(" ");
@@ -265,20 +324,30 @@ export function ConnexionClient() {
                 Vérification en deux étapes
               </h1>
               <p className="leading-relaxed text-[#3e4d6a]">
-                Saisissez le code à 6 chiffres de votre application d&apos;authentification.
+                {useBackupCode
+                  ? "Saisissez un code de secours fourni lors de l’activation de la MFA."
+                  : "Saisissez le code à 6 chiffres de votre application d’authentification."}
               </p>
-              <Label htmlFor="code">Code de vérification</Label>
+              <Label htmlFor="code">
+                {useBackupCode ? "Code de secours" : "Code de vérification"}
+              </Label>
               <Input
                 id="code"
-                inputMode="numeric"
+                inputMode={useBackupCode ? "text" : "numeric"}
                 autoComplete="one-time-code"
-                className="border-primary h-auto py-4 text-center text-[28px] font-extrabold tracking-[0.35em]"
+                className={
+                  useBackupCode
+                    ? "border-primary h-auto py-4 text-center font-mono text-lg font-bold tracking-wider"
+                    : "border-primary h-auto py-4 text-center text-[28px] font-extrabold tracking-[0.35em]"
+                }
                 value={mfaForm.watch("code")}
                 onChange={(e) =>
-                  mfaForm.setValue("code", formatMfaInput(e.target.value), { shouldValidate: true })
+                  mfaForm.setValue("code", formatMfaInput(e.target.value), {
+                    shouldValidate: !useBackupCode,
+                  })
                 }
               />
-              {mfaForm.formState.errors.code ? (
+              {!useBackupCode && mfaForm.formState.errors.code ? (
                 <p className="text-destructive text-sm">{mfaForm.formState.errors.code.message}</p>
               ) : null}
               <div className="flex items-center gap-2.5">
@@ -299,6 +368,76 @@ export function ConnexionClient() {
               >
                 Accéder à mon espace
               </Button>
+
+              <div className="border-border space-y-3 rounded-xl border p-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-auto w-full py-3 font-bold"
+                  disabled={pending}
+                  onClick={() => {
+                    setShowRescan((v) => !v);
+                    setFormError(null);
+                    setQrDataUrl(null);
+                  }}
+                >
+                  {showRescan ? "Masquer le QR code" : "Rescanner le QR code"}
+                </Button>
+                {showRescan ? (
+                  <div className="space-y-3">
+                    <p className="text-muted-foreground text-xs leading-relaxed">
+                      Confirmez votre mot de passe pour réafficher le QR à scanner dans Google
+                      Authenticator, Authy ou une application compatible.
+                    </p>
+                    <Label htmlFor="rescan-pwd">Mot de passe</Label>
+                    <Input
+                      id="rescan-pwd"
+                      type="password"
+                      autoComplete="current-password"
+                      className="h-11"
+                      value={rescanPassword}
+                      onChange={(e) => setRescanPassword(e.target.value)}
+                    />
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="w-full font-bold"
+                      disabled={pending || rescanPassword.length < 12}
+                      onClick={() => void onRevealQr()}
+                    >
+                      Afficher le QR code
+                    </Button>
+                    {qrDataUrl ? (
+                      <div className="flex flex-col items-center gap-2 pt-1">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={qrDataUrl}
+                          alt="QR code TOTP à rescanner"
+                          className="size-52 rounded-lg border bg-white p-2"
+                        />
+                        <p className="text-muted-foreground text-center text-[11px]">
+                          Après scan, saisissez le nouveau code à 6 chiffres ci-dessus.
+                        </p>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+
+              <Button
+                type="button"
+                variant="link"
+                className="text-sm font-bold"
+                onClick={() => {
+                  setUseBackupCode((v) => !v);
+                  mfaForm.setValue("code", "");
+                  setFormError(null);
+                }}
+              >
+                {useBackupCode
+                  ? "Utiliser le code de l’application"
+                  : "Utiliser un code de secours"}
+              </Button>
               <Button
                 type="button"
                 variant="link"
@@ -306,6 +445,10 @@ export function ConnexionClient() {
                 onClick={() => {
                   setPhase("login");
                   setFormError(null);
+                  setShowRescan(false);
+                  setQrDataUrl(null);
+                  setRescanPassword("");
+                  setUseBackupCode(false);
                 }}
               >
                 Revenir à la connexion
